@@ -1,0 +1,35 @@
+
+flowchart TD
+    A[User Input - Streamlit or CLI]
+    B[Input Validation and Guardrails]
+    C[Planning Agent]
+    D[Pet and Task Retrieval]
+    E[Existing PawPal Scheduler]
+    F[Reliability Evaluator]
+    G{Plan Valid?}
+    H{Revision Limit Reached?}
+    I[Revise Planning Strategy]
+    J[Explain Results and Decisions]
+    K[Decision and Error Logs]
+    L[Human Review and Approval]
+    M[Report Unresolved Constraints]
+    N[Automated Reliability Tests]
+
+    A --> B
+    B --> C
+    B -->|Invalid input| M
+    C --> D
+    D --> E
+    E --> F
+    F --> G
+    G -->|Yes| J
+    G -->|No| H
+    H -->|No| I
+    I --> C
+    H -->|Yes| M
+    M --> J
+    J --> K
+    J --> L
+    N -.-> B
+    N -.-> C
+    N -.-> F
