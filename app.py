@@ -1,3 +1,4 @@
+from agent_ui import render_agent
 
 import streamlit as st
 from datetime import date, time
@@ -11,9 +12,12 @@ st.set_page_config(
     layout="wide"
 )
 
-st.title("🐾 PawPal+")
-st.caption("Intelligent pet care management and scheduling")
+st.title("🐾 PawPal AI")
 
+st.caption(
+    "Intelligent pet care planning, "
+    "explainable reasoning, and reliability validation."
+)
 
 # Initialize application memory.
 if "owner" not in st.session_state:
@@ -358,134 +362,9 @@ with tasks_tab:
         st.info("No tasks match the selected filters.")
 
 
-# SMART SCHEDULING
+# AI SMART SCHEDULING
 with schedule_tab:
-
-    st.header("Today's Smart Schedule")
-
-    st.caption(
-        date.today().strftime("%A, %B %d, %Y")
-    )
-
-    # Display conflict warnings.
-    conflicts = scheduler.detect_conflicts()
-
-    if conflicts:
-        st.subheader("⚠️ Scheduling Conflicts")
-
-        for warning in conflicts:
-            st.warning(warning)
-
-    else:
-        st.success("No scheduling conflicts detected.")
-
-    if st.button(
-        "Generate Smart Schedule",
-        type="primary"
-    ):
-        st.session_state.show_schedule = True
-
-    if st.session_state.show_schedule:
-
-        schedule = scheduler.generate_schedule()
-
-        if schedule:
-
-            rows = []
-
-            for pet, task in schedule:
-                rows.append({
-                    "Time": task.time,
-                    "Pet": pet.name,
-                    "Activity": task.description,
-                    "Duration (min)": task.duration_minutes,
-                    "Priority": task.priority.title(),
-                    "Frequency": task.frequency
-                })
-
-            st.table(rows)
-
-            total_minutes = sum(
-                task.duration_minutes
-                for pet, task in schedule
-            )
-
-            remaining = (
-                owner.available_minutes - total_minutes
-            )
-
-            col1, col2, col3 = st.columns(3)
-
-            col1.metric(
-                "Scheduled Tasks",
-                len(schedule)
-            )
-
-            col2.metric(
-                "Scheduled Minutes",
-                total_minutes
-            )
-
-            col3.metric(
-                "Remaining Minutes",
-                remaining
-            )
-
-            if owner.available_minutes > 0:
-                st.progress(
-                    total_minutes / owner.available_minutes
-                )
-
-            st.success("Daily schedule generated successfully.")
-
-            # Explain the scheduling decisions.
-            with st.expander("🧠 Why this schedule?"):
-
-                st.write(
-                    "PawPal+ prioritizes high-priority activities, "
-                    "uses matching owner preferences to break ties, "
-                    "avoids overlapping tasks, and respects "
-                    "the available time budget."
-                )
-
-                for pet, task in schedule:
-                    st.write(
-                        f"- {task.description} for {pet.name}: "
-                        f"{task.priority} priority, "
-                        f"{task.duration_minutes} minutes, "
-                        f"scheduled at {task.time}."
-                    )
-
-        else:
-            st.info(
-                "No pending tasks fit today's schedule."
-            )
-
-        # Identify unscheduled pending tasks.
-        selected_ids = {
-            id(task) for pet, task in schedule
-        }
-
-        unscheduled = [
-            (pet, task)
-            for pet, task in scheduler.get_today_tasks()
-            if not task.completed
-            and id(task) not in selected_ids
-        ]
-
-        if unscheduled:
-            st.subheader("Unscheduled Tasks")
-
-            st.caption(
-                "These tasks were excluded by the "
-                "scheduler's time or conflict constraints."
-            )
-
-            for pet, task in unscheduled:
-                st.warning(
-                    f"{pet.name}: {task.description} "
-                    f"at {task.time}"
-                )
+    render_agent(owner)
 
 
 st.divider()

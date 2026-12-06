@@ -1,35 +1,19 @@
-
 flowchart TD
-    A[User Input - Streamlit or CLI]
-    B[Input Validation and Guardrails]
-    C[Planning Agent]
-    D[Pet and Task Retrieval]
-    E[Existing PawPal Scheduler]
-    F[Reliability Evaluator]
-    G{Plan Valid?}
-    H{Revision Limit Reached?}
-    I[Revise Planning Strategy]
-    J[Explain Results and Decisions]
-    K[Decision and Error Logs]
-    L[Human Review and Approval]
-    M[Report Unresolved Constraints]
-    N[Automated Reliability Tests]
-
-    A --> B
-    B --> C
-    B -->|Invalid input| M
-    C --> D
-    D --> E
-    E --> F
-    F --> G
-    G -->|Yes| J
-    G -->|No| H
-    H -->|No| I
-    I --> C
-    H -->|Yes| M
-    M --> J
-    J --> K
-    J --> L
-    N -.-> B
+    A[Streamlit or CLI] --> B[Input guardrails]
+    B -->|Invalid| X[Reject input and log errors]
+    B -->|Valid| C[Planning agent retrieves pending tasks]
+    C --> D[Existing PawPal scheduler creates initial plan]
+    D --> E[Independent evaluator: six checks]
+    E --> F{All checks pass?}
+    F -->|Yes| J[Explain plan and record decisions]
+    F -->|No| G{Alternative strategies remaining?}
+    G -->|Yes| H[Try shortest-first or earliest-first within priority]
+    H --> E
+    G -->|No| I[Select best structurally valid partial plan or reject]
+    I --> J
+    J --> K{Ready and nonempty?}
+    K -->|Yes| L[Human review and optional approval]
+    K -->|No| M[Report limitations and block approval]
+    N[Automated tests] -.-> B
+    N -.-> E
     N -.-> C
-    N -.-> F

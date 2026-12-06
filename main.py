@@ -1,132 +1,39 @@
-
+"""Reproducible command-line demonstrations of the applied AI workflow."""
 from datetime import date
-from pawpal_system import Owner, Pet, Task, Scheduler
+from pawpal_system import Owner, Pet, Task
+from agent import PlanningAgent
+
+
+def scenario(name, budget, specs):
+    owner = Owner("Demo owner", available_minutes=budget)
+    pet = Pet("Mochi", "Dog")
+    owner.add_pet(pet)
+    for description, start, minutes, priority in specs:
+        pet.add_task(Task(description, start, date.today(), minutes, priority))
+    print(f"\n=== {name} ===")
+    print(f"Input: budget={budget}; tasks={specs}")
+    result = PlanningAgent(owner).run()
+    print(f"Status: {result.status}; strategy: {result.strategy}")
+    for error in result.errors:
+        print(f"ERROR: {error}")
+    if result.evaluation:
+        e = result.evaluation
+        print(f"Checks: {e.passed}/{len(e.checks)}; scheduled minutes: {e.minutes}")
+        for pet, task in result.plan:
+            print(f"  {task.time} | {pet.name}: {task.description} ({task.duration_minutes} min)")
+        for pet, task in e.missing_high:
+            print(f"UNRESOLVED HIGH PRIORITY: {pet.name}: {task.description}")
+        for explanation in result.explanations:
+            print(f"  {explanation}")
+    for event in result.trace:
+        print(f"TRACE: {event}")
 
 
 def main():
-    today = date.today()
-
-    owner = Owner(
-        "Jordan",
-        available_minutes=120
-    )
-
-    dog = Pet("Mochi", "Dog")
-    cat = Pet("Luna", "Cat")
-
-    owner.add_pet(dog)
-    owner.add_pet(cat)
-
-    # Intentionally add tasks out of chronological order.
-
-    dog.add_task(
-        Task("Breakfast", "09:00", today,
-             10, "high", "Daily")
-    )
-
-    walk = Task(
-        "Morning walk", "08:00", today,
-        30, "high", "Daily"
-    )
-
-    dog.add_task(walk)
-
-    cat.add_task(
-        Task("Playtime", "14:00", today,
-             20, "medium", "Daily")
-    )
-
-    cat.add_task(
-        Task("Medication", "10:00", today,
-             5, "high", "Daily")
-    )
-
-    # Deliberately create a scheduling conflict.
-    cat.add_task(
-        Task("Grooming", "08:00", today,
-             30, "low", "Weekly")
-    )
-
-    scheduler = Scheduler(owner)
-
-    print("\n=== PAWPAL+ SMART SCHEDULER ===")
-
-    # Demonstrate chronological sorting.
-    print("\n--- Sorted Tasks ---")
-
-    for pet, task in scheduler.sort_by_time():
-        print(
-            f"{task.time} | {pet.name}: "
-            f"{task.description}"
-        )
-
-    # Demonstrate filtering.
-    print("\n--- Tasks for Mochi ---")
-
-    for pet, task in scheduler.filter_tasks(
-        pet_name="Mochi"
-    ):
-        print(f"{pet.name}: {task.description}")
-
-    # Demonstrate conflict detection.
-    print("\n--- Scheduling Conflicts ---")
-
-    conflicts = scheduler.detect_conflicts()
-
-    if conflicts:
-        for warning in conflicts:
-            print(warning)
-    else:
-        print("No conflicts detected.")
-
-    # Generate the prioritized daily schedule.
-    print("\n--- Recommended Daily Schedule ---")
-
-    schedule = scheduler.generate_schedule()
-
-    for pet, task in schedule:
-        print(
-            f"{task.time} | {pet.name}: "
-            f"{task.description} "
-            f"({task.duration_minutes} min) "
-            f"[{task.priority} priority]"
-        )
-
-    total = sum(
-        task.duration_minutes
-        for pet, task in schedule
-    )
-
-    print(f"\nTotal scheduled time: {total} minutes")
-
-    print(
-        f"Remaining available time: "
-        f"{owner.available_minutes - total} minutes"
-    )
-
-    # Demonstrate recurring task generation.
-    print("\n--- Recurring Task Demonstration ---")
-
-    scheduler.mark_task_complete(dog, walk)
-
-    print(f"Completed: {walk.description}")
-
-    for task in dog.get_tasks():
-        if task.due_date > today:
-            print(
-                f"Next occurrence: {task.description} "
-                f"on {task.due_date} at {task.time}"
-            )
-
-    # Demonstrate completion filtering.
-    print("\n--- Completed Tasks ---")
-
-    for pet, task in scheduler.filter_tasks(
-        completed=True
-    ):
-        print(f"{pet.name}: {task.description}")
-
-    print("\n=== DEMONSTRATION COMPLETE ===")
+    scenario("Normal plan", 60, [("Walk", "08:00", 30, "high"), ("Feeding", "09:00", 10, "high"), ("Play", "10:00", 15, "low")])
+    scenario("Revision improves essential coverage", 40, [("Long care activity", "08:00", 40, "high"), ("Feeding", "09:00", 10, "high"), ("Short walk", "10:00", 20, "high")])
+    scenario("Impossible overlap", 60, [("Feeding", "08:00", 20, "high"), ("Walk", "08:10", 30, "high")])
+    scenario("Invalid input", -5, [("Walk", "08:00", 20, "high")])
 
 
 if __name__ == "__main__":
